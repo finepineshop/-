@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinePine NFC 편지 ✉️</title>
+  <style>
+    @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+    :root {
+      --bg1: #fff5f7;
+      --bg2: #fef9f3;
+      --accent: #ff6b8b;
+      --accent-soft: #ffe3e8;
+      --border: #f5dce1;
+      --text: #3d3135;
+      --sub: #9e7581;
+    }
+    body.theme-lavender {
+      --bg1: #f5f3ff;
+      --bg2: #fdfaff;
+      --accent: #8b74e8;
+      --accent-soft: #ebe6ff;
+      --border: #ded7f7;
+      --sub: #7b6f9e;
+    }
+    body.theme-butter {
+      --bg1: #fffbe8;
+      --bg2: #fffdf5;
+      --accent: #e59a3c;
+      --accent-soft: #ffefc7;
+      --border: #f2dfb3;
+      --sub: #947a4b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      background: linear-gradient(160deg, var(--bg1) 0%, var(--bg2) 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      color: var(--text);
+      transition: background 0.3s ease;
+    }
+    .wrap { width: 100%; max-width: 420px; }
+    .card {
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      border-radius: 22px;
+      padding: 24px 20px;
+      box-shadow: 0 18px 36px rgba(150, 110, 120, 0.12);
+    }
+    .title {
+      font-size: 19px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      text-align: center;
+    }
+    .desc {
+      font-size: 13px;
+      color: var(--sub);
+      text-align: center;
+      margin-bottom: 20px;
+      line-height: 1.5;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--sub);
+      margin-bottom: 6px;
+      margin-top: 14px;
+    }
+    input[type="text"], textarea {
+      width: 100%;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 13px;
+      font-family: inherit;
+      font-size: 14px;
+      color: var(--text);
+      outline: none;
+      background: #fffdfd;
+    }
+    input[type="text"]:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+    textarea {
+      min-height: 120px;
+      resize: vertical;
+      line-height: 1.65;
+    }
+    .themes {
+      display: flex;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .theme-btn {
+      flex: 1;
+      padding: 9px 6px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: #fff;
+      font-family: inherit;
+      font-size: 13px;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .theme-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      font-weight: 700;
+    }
+    .btn-primary {
+      width: 100%;
+      margin-top: 18px;
+      padding: 13px;
+      border: none;
+      border-radius: 14px;
+      background: var(--accent);
+      color: #fff;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 18px rgba(0,0,0,0.08);
+    }
+    .btn-primary:active { transform: scale(0.98); }
+    .result-box {
+      display: none;
+      margin-top: 18px;
+      padding: 14px;
+      border-radius: 14px;
+      background: var(--bg1);
+      border: 1px dashed var(--accent);
+    }
+    .result-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--sub);
+      margin-bottom: 6px;
+    }
+    .url-preview {
+      font-size: 12px;
+      word-break: break-all;
+      background: #fff;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      max-height: 76px;
+      overflow-y: auto;
+      margin-bottom: 10px;
+      color: #555;
+    }
+    .byte-info {
+      font-size: 11px;
+      color: var(--sub);
+      margin-bottom: 10px;
+      line-height: 1.45;
+    }
+    .btn-row { display: flex; gap: 8px; }
+    .btn-sub {
+      flex: 1;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1.5px solid var(--accent);
+      background: #fff;
+      color: var(--accent);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* 열람 모드 */
+    .read-wrap { text-align: center; }
+    .hint { font-size: 13px; color: var(--sub); margin-bottom: 18px; }
+    .envelope-btn {
+      position: relative;
+      width: 280px;
+      height: 185px;
+      margin: 0 auto;
+      background: var(--accent-soft);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      cursor: pointer;
+      box-shadow: 0 14px 30px rgba(150, 110, 120, 0.16);
+      overflow: hidden;
+    }
+    .flap {
+      position: absolute;
+      top: 0; left: 0;
+      width: 0; height: 0;
+      border-left: 138px solid transparent;
+      border-right: 138px solid transparent;
+      border-top: 98px solid rgba(255,255,255,0.55);
+    }
+    .seal {
+      position: absolute;
+      top: 74px; left: 50%;
+      transform: translateX(-50%);
+      width: 44px; height: 44px;
+      background: var(--accent);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      color: #fff;
+      font-size: 20px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+    }
+    .env-label {
+      position: absolute;
+      bottom: 18px; width: 100%;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--sub);
+    }
+    .letter-card {
+      display: none;
+      text-align: left;
+      animation: popUp 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    @keyframes popUp {
+      from { opacity: 0; transform: translateY(18px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .letter-to { font-size: 19px; font-weight: 700; margin-bottom: 16px; }
+    .letter-body {
+      font-size: 15px;
+      line-height: 1.8;
+      white-space: pre-line;
+      margin-bottom: 24px;
+    }
+    .letter-from {
+      text-align: right;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--sub);
+    }
+    .write-again {
+      margin-top: 18px;
+      background: none;
+      border: none;
+      color: var(--sub);
+      font-size: 12px;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+    .brand {
+      margin-top: 20px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--sub);
+      opacity: 0.7;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- 작성 모드 -->
+    <div id="writeMode" class="card" style="display:none;">
+      <div class="title">✉️ 나만의 NFC 편지 만들기</div>
+      <div class="desc">편지를 쓰고 링크를 만들어 NFC 키링에 넣어 보세요.<br>가입 없이 바로 쓸 수 있어요!</div>
+
+      <label for="toInput">받는 사람 (To.)</label>
+      <input id="toInput" type="text" placeholder="예: 소중한 너에게" maxlength="30" />
+
+      <label for="bodyInput">편지 내용</label>
+      <textarea id="bodyInput" placeholder="전하고 싶은 마음을 적어 보세요..."></textarea>
+
+      <label for="fromInput">보낸 사람 (From.)</label>
+      <input id="fromInput" type="text" placeholder="예: 마음을 담아 ♥" maxlength="30" />
+
+      <label>편지지 색상</label>
+      <div class="themes">
+        <button type="button" class="theme-btn active" onclick="pickTheme('pink', this)">🌸 핑크</button>
+        <button type="button" class="theme-btn" onclick="pickTheme('lavender', this)">💜 라벤더</button>
+        <button type="button" class="theme-btn" onclick="pickTheme('butter', this)">🧈 버터</button>
+      </div>
+
+      <button type="button" class="btn-primary" onclick="makeLink()">편지 링크 만들기</button>
+
+      <div id="resultBox" class="result-box">
+        <div class="result-label">생성된 편지 링크 (복사해서 NFC에 넣기!)</div>
+        <div id="urlPreview" class="url-preview"></div>
+        <div id="byteInfo" class="byte-info"></div>
+        <div class="btn-row">
+          <button type="button" class="btn-sub" onclick="copyLink()">링크 복사</button>
+          <button type="button" class="btn-sub" onclick="previewLetter()">미리 열어보기</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 열람 모드 -->
+    <div id="readMode" class="read-wrap" style="display:none;">
+      <div id="closedView">
+        <p class="hint">키링에 담긴 편지가 도착했어요</p>
+        <button class="envelope-btn" onclick="openLetter()" aria-label="편지 열기">
+          <div class="flap"></div>
+          <div class="seal">♥</div>
+          <div class="env-label">눌러서 편지 열어보기</div>
+        </button>
+      </div>
+
+      <div id="openedView" class="card letter-card">
+        <div id="viewTo" class="letter-to"></div>
+        <div id="viewBody" class="letter-body"></div>
+        <div id="viewFrom" class="letter-from"></div>
+      </div>
+
+      <button type="button" class="write-again" onclick="goWrite()">나도 새 편지 쓰기</button>
+    </div>
+
+    <div class="brand">FinePine NFC Letter</div>
+  </div>
+
+  <script>
+    let selectedTheme = 'pink';
+    let generatedUrl = '';
+
+    function applyTheme(t) {
+      document.body.classList.remove('theme-lavender', 'theme-butter');
+      if (t === 'lavender') document.body.classList.add('theme-lavender');
+      if (t === 'butter') document.body.classList.add('theme-butter');
+    }
+
+    function pickTheme(t, btn) {
+      selectedTheme = t;
+      applyTheme(t);
+      document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+    }
+
+    function encodeData(obj) {
+      const json = JSON.stringify(obj);
+      const bytes = new TextEncoder().encode(json);
+      let bin = '';
+      bytes.forEach(b => { bin += String.fromCharCode(b); });
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function decodeData(str) {
+      let b64 = str.replace(/-/g, '+').replace(/_/g, '/');
+      while (b64.length % 4) b64 += '=';
+      const bin = atob(b64);
+      const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+      return JSON.parse(new TextDecoder().decode(bytes));
+    }
+
+    function makeLink() {
+      const to = document.getElementById('toInput').value.trim() || '소중한 너에게';
+      const body = document.getElementById('bodyInput').value.trim();
+      const from = document.getElementById('fromInput').value.trim() || '마음을 담아 ♥';
+      if (!body) {
+        alert('편지 내용을 입력해 주세요!');
+        return;
+      }
+      const payload = encodeData({ t: to, b: body, f: from, c: selectedTheme });
+      const base = location.href.split('?')[0];
+      generatedUrl = base + '?d=' + payload;
+      document.getElementById('urlPreview').textContent = generatedUrl;
+
+      const byteLen = new TextEncoder().encode(generatedUrl).length;
+      let chipNote = '';
+      if (byteLen <= 137) {
+        chipNote = `✅ 링크 크기 ${byteLen} bytes (가장 흔한 NTAG213 칩에도 바로 들어가요!)`;
+      } else if (byteLen <= 490) {
+        chipNote = `ℹ️ 링크 크기 ${byteLen} bytes (NTAG215/216 칩 권장 · 짧은 URL로 줄이면 NTAG213도 가능)`;
+      } else {
+        chipNote = `⚠️ 링크 크기 ${byteLen} bytes (내용이 길어서 NTAG216 칩이 필요해요)`;
+      }
+      document.getElementById('byteInfo').textContent = chipNote;
+      document.getElementById('resultBox').style.display = 'block';
+    }
+
+    function copyLink() {
+      if (!generatedUrl) return;
+      navigator.clipboard.writeText(generatedUrl).then(() => {
+        alert('편지 링크가 복사됐어요! NFC Tools에 붙여넣어 보세요.');
+      }).catch(() => {
+        alert('위 박스의 주소를 길게 눌러 복사해 주세요.');
+      });
+    }
+
+    function previewLetter() {
+      if (!generatedUrl) return;
+      location.href = generatedUrl;
+    }
+
+    function openLetter() {
+      document.getElementById('closedView').style.display = 'none';
+      document.getElementById('openedView').style.display = 'block';
+    }
+
+    function goWrite() {
+      location.href = location.href.split('?')[0];
+    }
+
+    (function init() {
+      const params = new URLSearchParams(location.search);
+      const d = params.get('d');
+      if (d) {
+        try {
+          const data = decodeData(d);
+          applyTheme(data.c || 'pink');
+          document.getElementById('viewTo').textContent = 'To. ' + (data.t || '');
+          document.getElementById('viewBody').textContent = data.b || '';
+          document.getElementById('viewFrom').textContent = 'From. ' + (data.f || '');
+          document.getElementById('readMode').style.display = 'block';
+          return;
+        } catch (e) {}
+      }
+      document.getElementById('writeMode').style.display = 'block';
+    })();
+  </script>
+</body>
+</html>
