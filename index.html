@@ -248,18 +248,23 @@
     <!-- 홈(관리자/테스트용: ?id= 없을 때) -->
     <div id="homeMode" class="card" style="display:none;">
       <div class="center"><span class="badge">FinePine NFC 키링</span></div>
-      <div class="title">✉️ 키링 주소 만들기</div>
-      <div class="desc">키링에 넣을 고유 번호를 입력하면 전용 주소가 만들어져요.<br>처음 찍으면 편지 쓰기, 저장 후엔 편지 열기가 돼요!</div>
+      <div class="title">🔒 보안 키링 주소 만들기</div>
+      <div class="desc">남이 절대 추측할 수 없는 랜덤 보안 코드가 자동으로 만들어져요.<br>주문 나갈 때마다 이 주소를 복사해서 NFC 칩에 넣으세요!</div>
 
-      <label for="newIdInput">키링 고유 번호 (영어·숫자)</label>
-      <input id="newIdInput" type="text" placeholder="예: 1001" value="1001" />
-
-      <button type="button" class="btn-primary" onclick="goKeyring()">이 키링 화면 열기</button>
+      <label for="newIdInput">생성된 랜덤 보안 코드</label>
+      <div style="display:flex; gap:8px;">
+        <input id="newIdInput" type="text" readonly style="font-family:monospace; font-weight:700;" />
+        <button type="button" class="theme-btn" style="flex:0 0 92px; margin-top:0;" onclick="regenId()">🔄 새로뽑기</button>
+      </div>
 
       <div class="link-box">
         <strong>NFC Tools에 넣을 주소:</strong><br/>
         <span id="previewBaseUrl"></span>
       </div>
+
+      <button type="button" class="btn-primary" onclick="copyBaseUrl()">주소 복사하기</button>
+      <button type="button" class="theme-btn" style="width:100%; margin-top:8px; padding:11px;" onclick="goKeyring()">이 키링 화면 직접 열어보기</button>
+      <div id="homeMsg" class="msg"></div>
     </div>
 
     <!-- 쓰기 화면 (아직 편지가 없을 때) -->
@@ -343,10 +348,34 @@
       });
     }
 
+    function makeRandomId(len = 10) {
+      const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
+      const arr = new Uint8Array(len);
+      crypto.getRandomValues(arr);
+      return Array.from(arr, b => chars[b % chars.length]).join('');
+    }
+
+    function regenId() {
+      document.getElementById('newIdInput').value = makeRandomId(10);
+      updatePreviewUrl();
+      document.getElementById('homeMsg').textContent = '';
+    }
+
     function updatePreviewUrl() {
-      const val = (document.getElementById('newIdInput').value || '1001').trim();
+      const val = (document.getElementById('newIdInput').value || '').trim();
       const base = location.href.split('?')[0];
       document.getElementById('previewBaseUrl').textContent = base + '?id=' + encodeURIComponent(val);
+    }
+
+    function copyBaseUrl() {
+      const url = document.getElementById('previewBaseUrl').textContent;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(url).then(() => {
+          document.getElementById('homeMsg').textContent = '주소가 복사됐어요! NFC Tools에 붙여넣으세요.';
+        }).catch(() => {
+          document.getElementById('homeMsg').textContent = '위 주소 박스를 길게 눌러 복사해 주세요.';
+        });
+      }
     }
 
     function goKeyring() {
@@ -359,12 +388,11 @@
     async function loadLetter() {
       if (!keyringId) {
         showOnly('homeMode');
-        updatePreviewUrl();
-        document.getElementById('newIdInput').addEventListener('input', updatePreviewUrl);
+        regenId();
         return;
       }
 
-      document.getElementById('writeBadge').textContent = '키링 #' + keyringId;
+      document.getElementById('writeBadge').textContent = 'FinePine NFC 편지';
 
       try {
         const { data, error } = await db
