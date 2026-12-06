@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FinePine NFC 편지 ✉️</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
     :root {
@@ -52,6 +53,17 @@
       padding: 24px 20px;
       box-shadow: 0 18px 36px rgba(150, 110, 120, 0.12);
     }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .center { text-align: center; }
     .title {
       font-size: 19px;
       font-weight: 700;
@@ -62,7 +74,7 @@
       font-size: 13px;
       color: var(--sub);
       text-align: center;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
       line-height: 1.5;
     }
     label {
@@ -73,7 +85,7 @@
       margin-bottom: 6px;
       margin-top: 14px;
     }
-    input[type="text"], textarea {
+    input[type="text"], input[type="password"], textarea {
       width: 100%;
       border: 1.5px solid var(--border);
       border-radius: 12px;
@@ -84,19 +96,10 @@
       outline: none;
       background: #fffdfd;
     }
-    input[type="text"]:focus, textarea:focus {
-      border-color: var(--accent);
-    }
-    textarea {
-      min-height: 120px;
-      resize: vertical;
-      line-height: 1.65;
-    }
-    .themes {
-      display: flex;
-      gap: 8px;
-      margin-top: 6px;
-    }
+    input:focus, textarea:focus { border-color: var(--accent); }
+    textarea { min-height: 120px; resize: vertical; line-height: 1.65; }
+
+    .themes { display: flex; gap: 8px; margin-top: 6px; }
     .theme-btn {
       flex: 1;
       padding: 9px 6px;
@@ -127,51 +130,15 @@
       cursor: pointer;
       box-shadow: 0 8px 18px rgba(0,0,0,0.08);
     }
+    .btn-primary:disabled { opacity: 0.6; cursor: default; }
     .btn-primary:active { transform: scale(0.98); }
-    .result-box {
-      display: none;
-      margin-top: 18px;
-      padding: 14px;
-      border-radius: 14px;
-      background: var(--bg1);
-      border: 1px dashed var(--accent);
-    }
-    .result-label {
+    .msg {
+      margin-top: 10px;
       font-size: 12px;
-      font-weight: 700;
-      color: var(--sub);
-      margin-bottom: 6px;
-    }
-    .url-preview {
-      font-size: 12px;
-      word-break: break-all;
-      background: #fff;
-      padding: 8px 10px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      max-height: 76px;
-      overflow-y: auto;
-      margin-bottom: 10px;
-      color: #555;
-    }
-    .byte-info {
-      font-size: 11px;
-      color: var(--sub);
-      margin-bottom: 10px;
-      line-height: 1.45;
-    }
-    .btn-row { display: flex; gap: 8px; }
-    .btn-sub {
-      flex: 1;
-      padding: 10px;
-      border-radius: 10px;
-      border: 1.5px solid var(--accent);
-      background: #fff;
       color: var(--accent);
-      font-family: inherit;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
+      text-align: center;
+      font-weight: 600;
+      min-height: 18px;
     }
 
     /* 열람 모드 */
@@ -238,39 +205,80 @@
       font-weight: 600;
       color: var(--sub);
     }
-    .write-again {
+    .text-btn {
       margin-top: 18px;
       background: none;
       border: none;
       color: var(--sub);
+      font-family: inherit;
       font-size: 12px;
       text-decoration: underline;
       cursor: pointer;
     }
+    .loading {
+      text-align: center;
+      font-size: 14px;
+      color: var(--sub);
+      padding: 40px 0;
+    }
     .brand {
-      margin-top: 20px;
+      margin-top: 22px;
       text-align: center;
       font-size: 11px;
       color: var(--sub);
       opacity: 0.7;
     }
+    .link-box {
+      margin-top: 14px;
+      padding: 12px;
+      background: var(--bg1);
+      border: 1px dashed var(--accent);
+      border-radius: 12px;
+      font-size: 12px;
+      word-break: break-all;
+      color: #444;
+    }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <!-- 작성 모드 -->
+    <!-- 로딩 -->
+    <div id="loadingMode" class="card loading">편지를 불러오는 중이에요... ✉️</div>
+
+    <!-- 홈(관리자/테스트용: ?id= 없을 때) -->
+    <div id="homeMode" class="card" style="display:none;">
+      <div class="center"><span class="badge">FinePine NFC 키링</span></div>
+      <div class="title">✉️ 키링 주소 만들기</div>
+      <div class="desc">키링에 넣을 고유 번호를 입력하면 전용 주소가 만들어져요.<br>처음 찍으면 편지 쓰기, 저장 후엔 편지 열기가 돼요!</div>
+
+      <label for="newIdInput">키링 고유 번호 (영어·숫자)</label>
+      <input id="newIdInput" type="text" placeholder="예: 1001" value="1001" />
+
+      <button type="button" class="btn-primary" onclick="goKeyring()">이 키링 화면 열기</button>
+
+      <div class="link-box">
+        <strong>NFC Tools에 넣을 주소:</strong><br/>
+        <span id="previewBaseUrl"></span>
+      </div>
+    </div>
+
+    <!-- 쓰기 화면 (아직 편지가 없을 때) -->
     <div id="writeMode" class="card" style="display:none;">
-      <div class="title">✉️ 나만의 NFC 편지 만들기</div>
-      <div class="desc">편지를 쓰고 링크를 만들어 NFC 키링에 넣어 보세요.<br>가입 없이 바로 쓸 수 있어요!</div>
+      <div class="center"><span class="badge" id="writeBadge">새 키링</span></div>
+      <div class="title">✉️ 키링에 편지 남기기</div>
+      <div class="desc">마음을 적어 저장하면, 다음부터 키링을 찍을 때<br>이 편지가 바로 열려요!</div>
 
       <label for="toInput">받는 사람 (To.)</label>
-      <input id="toInput" type="text" placeholder="예: 소중한 너에게" maxlength="30" />
+      <input id="toInput" type="text" placeholder="예: 소중한 너에게" maxlength="40" />
 
       <label for="bodyInput">편지 내용</label>
       <textarea id="bodyInput" placeholder="전하고 싶은 마음을 적어 보세요..."></textarea>
 
       <label for="fromInput">보낸 사람 (From.)</label>
-      <input id="fromInput" type="text" placeholder="예: 마음을 담아 ♥" maxlength="30" />
+      <input id="fromInput" type="text" placeholder="예: 마음을 담아 ♥" maxlength="40" />
+
+      <label for="pinInput">수정 비밀번호 4자리 (선택)</label>
+      <input id="pinInput" type="password" inputmode="numeric" maxlength="10" placeholder="나중에 수정할 때 필요해요 (비워도 됨)" />
 
       <label>편지지 색상</label>
       <div class="themes">
@@ -279,20 +287,11 @@
         <button type="button" class="theme-btn" onclick="pickTheme('butter', this)">🧈 버터</button>
       </div>
 
-      <button type="button" class="btn-primary" onclick="makeLink()">편지 링크 만들기</button>
-
-      <div id="resultBox" class="result-box">
-        <div class="result-label">생성된 편지 링크 (복사해서 NFC에 넣기!)</div>
-        <div id="urlPreview" class="url-preview"></div>
-        <div id="byteInfo" class="byte-info"></div>
-        <div class="btn-row">
-          <button type="button" class="btn-sub" onclick="copyLink()">링크 복사</button>
-          <button type="button" class="btn-sub" onclick="previewLetter()">미리 열어보기</button>
-        </div>
-      </div>
+      <button id="saveBtn" type="button" class="btn-primary" onclick="saveLetter()">편지 저장하기</button>
+      <div id="msg" class="msg"></div>
     </div>
 
-    <!-- 열람 모드 -->
+    <!-- 열람 화면 (편지가 저장되어 있을 때) -->
     <div id="readMode" class="read-wrap" style="display:none;">
       <div id="closedView">
         <p class="hint">키링에 담긴 편지가 도착했어요</p>
@@ -309,15 +308,21 @@
         <div id="viewFrom" class="letter-from"></div>
       </div>
 
-      <button type="button" class="write-again" onclick="goWrite()">나도 새 편지 쓰기</button>
+      <button type="button" class="text-btn" onclick="startEdit()">편지 수정하기</button>
     </div>
 
     <div class="brand">FinePine NFC Letter</div>
   </div>
 
   <script>
+    const SUPABASE_URL = 'https://pcrgsgrnbfifrtgwnmwn.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_IDVKYDVFbzZJoJtSrFmneg_qOus4AKv';
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const params = new URLSearchParams(location.search);
+    const keyringId = (params.get('id') || '').trim();
     let selectedTheme = 'pink';
-    let generatedUrl = '';
+    let currentLetter = null;
 
     function applyTheme(t) {
       document.body.classList.remove('theme-lavender', 'theme-butter');
@@ -332,60 +337,104 @@
       if (btn) btn.classList.add('active');
     }
 
-    function encodeData(obj) {
-      const json = JSON.stringify(obj);
-      const bytes = new TextEncoder().encode(json);
-      let bin = '';
-      bytes.forEach(b => { bin += String.fromCharCode(b); });
-      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-    }
-
-    function decodeData(str) {
-      let b64 = str.replace(/-/g, '+').replace(/_/g, '/');
-      while (b64.length % 4) b64 += '=';
-      const bin = atob(b64);
-      const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
-      return JSON.parse(new TextDecoder().decode(bytes));
-    }
-
-    function makeLink() {
-      const to = document.getElementById('toInput').value.trim() || '소중한 너에게';
-      const body = document.getElementById('bodyInput').value.trim();
-      const from = document.getElementById('fromInput').value.trim() || '마음을 담아 ♥';
-      if (!body) {
-        alert('편지 내용을 입력해 주세요!');
-        return;
-      }
-      const payload = encodeData({ t: to, b: body, f: from, c: selectedTheme });
-      const base = location.href.split('?')[0];
-      generatedUrl = base + '?d=' + payload;
-      document.getElementById('urlPreview').textContent = generatedUrl;
-
-      const byteLen = new TextEncoder().encode(generatedUrl).length;
-      let chipNote = '';
-      if (byteLen <= 137) {
-        chipNote = `✅ 링크 크기 ${byteLen} bytes (가장 흔한 NTAG213 칩에도 바로 들어가요!)`;
-      } else if (byteLen <= 490) {
-        chipNote = `ℹ️ 링크 크기 ${byteLen} bytes (NTAG215/216 칩 권장 · 짧은 URL로 줄이면 NTAG213도 가능)`;
-      } else {
-        chipNote = `⚠️ 링크 크기 ${byteLen} bytes (내용이 길어서 NTAG216 칩이 필요해요)`;
-      }
-      document.getElementById('byteInfo').textContent = chipNote;
-      document.getElementById('resultBox').style.display = 'block';
-    }
-
-    function copyLink() {
-      if (!generatedUrl) return;
-      navigator.clipboard.writeText(generatedUrl).then(() => {
-        alert('편지 링크가 복사됐어요! NFC Tools에 붙여넣어 보세요.');
-      }).catch(() => {
-        alert('위 박스의 주소를 길게 눌러 복사해 주세요.');
+    function showOnly(id) {
+      ['loadingMode', 'homeMode', 'writeMode', 'readMode'].forEach(k => {
+        document.getElementById(k).style.display = k === id ? 'block' : 'none';
       });
     }
 
-    function previewLetter() {
-      if (!generatedUrl) return;
-      location.href = generatedUrl;
+    function updatePreviewUrl() {
+      const val = (document.getElementById('newIdInput').value || '1001').trim();
+      const base = location.href.split('?')[0];
+      document.getElementById('previewBaseUrl').textContent = base + '?id=' + encodeURIComponent(val);
+    }
+
+    function goKeyring() {
+      const val = (document.getElementById('newIdInput').value || '').trim();
+      if (!val) return;
+      const base = location.href.split('?')[0];
+      location.href = base + '?id=' + encodeURIComponent(val);
+    }
+
+    async function loadLetter() {
+      if (!keyringId) {
+        showOnly('homeMode');
+        updatePreviewUrl();
+        document.getElementById('newIdInput').addEventListener('input', updatePreviewUrl);
+        return;
+      }
+
+      document.getElementById('writeBadge').textContent = '키링 #' + keyringId;
+
+      try {
+        const { data, error } = await db
+          .from('letters')
+          .select('*')
+          .eq('id', keyringId)
+          .maybeSingle();
+
+        if (error) {
+          showOnly('writeMode');
+          document.getElementById('msg').textContent = 'DB 연결 확인 필요: ' + error.message;
+          return;
+        }
+
+        if (!data) {
+          showOnly('writeMode');
+          return;
+        }
+
+        currentLetter = data;
+        applyTheme(data.theme || 'pink');
+        document.getElementById('viewTo').textContent = 'To. ' + (data.to_name || '소중한 너에게');
+        document.getElementById('viewBody').textContent = data.body || '';
+        document.getElementById('viewFrom').textContent = 'From. ' + (data.from_name || '마음을 담아 ♥');
+        document.getElementById('closedView').style.display = 'block';
+        document.getElementById('openedView').style.display = 'none';
+        showOnly('readMode');
+      } catch (e) {
+        showOnly('writeMode');
+        document.getElementById('msg').textContent = '불러오기 오류: ' + e.message;
+      }
+    }
+
+    async function saveLetter() {
+      const to = document.getElementById('toInput').value.trim() || '소중한 너에게';
+      const body = document.getElementById('bodyInput').value.trim();
+      const from = document.getElementById('fromInput').value.trim() || '마음을 담아 ♥';
+      const pin = document.getElementById('pinInput').value.trim();
+
+      if (!body) {
+        document.getElementById('msg').textContent = '편지 내용을 입력해 주세요!';
+        return;
+      }
+
+      const btn = document.getElementById('saveBtn');
+      btn.disabled = true;
+      btn.textContent = '저장하는 중...';
+      document.getElementById('msg').textContent = '';
+
+      const row = {
+        id: keyringId,
+        to_name: to,
+        body: body,
+        from_name: from,
+        theme: selectedTheme,
+        pin: pin || null,
+        updated_at: new Date().toISOString()
+      };
+
+      const { error } = await db.from('letters').upsert(row, { onConflict: 'id' });
+
+      btn.disabled = false;
+      btn.textContent = '편지 저장하기';
+
+      if (error) {
+        document.getElementById('msg').textContent = '저장 실패: ' + error.message;
+        return;
+      }
+
+      await loadLetter();
     }
 
     function openLetter() {
@@ -393,26 +442,27 @@
       document.getElementById('openedView').style.display = 'block';
     }
 
-    function goWrite() {
-      location.href = location.href.split('?')[0];
+    function startEdit() {
+      if (currentLetter && currentLetter.pin) {
+        const entered = prompt('설정한 수정 비밀번호를 입력해 주세요');
+        if (entered === null) return;
+        if (entered !== currentLetter.pin) {
+          alert('비밀번호가 달라요!');
+          return;
+        }
+      }
+      if (currentLetter) {
+        document.getElementById('toInput').value = currentLetter.to_name || '';
+        document.getElementById('bodyInput').value = currentLetter.body || '';
+        document.getElementById('fromInput').value = currentLetter.from_name || '';
+        document.getElementById('pinInput').value = currentLetter.pin || '';
+        selectedTheme = currentLetter.theme || 'pink';
+        applyTheme(selectedTheme);
+      }
+      showOnly('writeMode');
     }
 
-    (function init() {
-      const params = new URLSearchParams(location.search);
-      const d = params.get('d');
-      if (d) {
-        try {
-          const data = decodeData(d);
-          applyTheme(data.c || 'pink');
-          document.getElementById('viewTo').textContent = 'To. ' + (data.t || '');
-          document.getElementById('viewBody').textContent = data.b || '';
-          document.getElementById('viewFrom').textContent = 'From. ' + (data.f || '');
-          document.getElementById('readMode').style.display = 'block';
-          return;
-        } catch (e) {}
-      }
-      document.getElementById('writeMode').style.display = 'block';
-    })();
+    loadLetter();
   </script>
 </body>
 </html>
