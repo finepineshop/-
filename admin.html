@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>FinePine 관리자 · NFC 키링 주소 만들기</title>
+  <style>
+    @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+    :root {
+      --bg1: #fff5f7;
+      --bg2: #fef9f3;
+      --accent: #ff6b8b;
+      --accent-soft: #ffe3e8;
+      --border: #f5dce1;
+      --text: #3d3135;
+      --sub: #9e7581;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      background: linear-gradient(160deg, var(--bg1) 0%, var(--bg2) 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      color: var(--text);
+    }
+    .wrap { width: 100%; max-width: 420px; }
+    .card {
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      border-radius: 22px;
+      padding: 24px 20px;
+      box-shadow: 0 18px 36px rgba(150, 110, 120, 0.12);
+    }
+    .center { text-align: center; }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .title { font-size: 19px; font-weight: 700; margin-bottom: 6px; text-align: center; }
+    .desc {
+      font-size: 13px;
+      color: var(--sub);
+      text-align: center;
+      margin-bottom: 18px;
+      line-height: 1.5;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--sub);
+      margin-bottom: 6px;
+      margin-top: 14px;
+    }
+    input[type="text"], input[type="password"] {
+      width: 100%;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 13px;
+      font-family: inherit;
+      font-size: 14px;
+      color: var(--text);
+      outline: none;
+      background: #fffdfd;
+    }
+    input:focus { border-color: var(--accent); }
+    .btn-primary {
+      width: 100%;
+      margin-top: 18px;
+      padding: 13px;
+      border: none;
+      border-radius: 14px;
+      background: var(--accent);
+      color: #fff;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 18px rgba(0,0,0,0.08);
+    }
+    .btn-primary:disabled { opacity: 0.6; cursor: default; }
+    .btn-primary:active { transform: scale(0.98); }
+    .theme-btn {
+      padding: 9px 6px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: #fff;
+      font-family: inherit;
+      font-size: 13px;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .msg {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--accent);
+      text-align: center;
+      font-weight: 600;
+      min-height: 18px;
+    }
+    .code-row { display: flex; gap: 8px; }
+    .code-row input { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; letter-spacing: 1px; }
+    .link-box {
+      margin-top: 14px;
+      padding: 12px;
+      background: var(--bg1);
+      border: 1px dashed var(--accent);
+      border-radius: 12px;
+      font-size: 12px;
+      word-break: break-all;
+      color: #444;
+      line-height: 1.5;
+    }
+    .foot {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      margin-top: 16px;
+    }
+    .text-btn {
+      background: none;
+      border: none;
+      color: var(--sub);
+      font-family: inherit;
+      font-size: 12px;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+    .brand {
+      margin-top: 22px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--sub);
+      opacity: 0.7;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- 잠금 화면 -->
+    <div id="lockMode" class="card" style="display:none;">
+      <div class="center"><span class="badge">FinePine 관리자</span></div>
+      <div class="title">🔒 관리자 비밀번호</div>
+      <div class="desc">사장님 전용 화면이에요.<br>비밀번호를 입력하면 키링 주소를 만들 수 있어요.</div>
+
+      <label for="pwInput">비밀번호</label>
+      <input id="pwInput" type="password" inputmode="numeric" autocomplete="off" placeholder="비밀번호를 입력해 주세요" />
+
+      <button id="unlockBtn" type="button" class="btn-primary" onclick="tryUnlock()">열기</button>
+      <div id="lockMsg" class="msg"></div>
+    </div>
+
+    <!-- 생성 화면 -->
+    <div id="adminMode" class="card" style="display:none;">
+      <div class="center"><span class="badge">FinePine NFC 키링</span></div>
+      <div class="title">🔒 보안 키링 주소 만들기</div>
+      <div class="desc">남이 절대 추측할 수 없는 랜덤 보안 코드가 자동으로 만들어져요.<br>주문 나갈 때마다 이 주소를 복사해서 NFC 칩에 넣으세요!</div>
+
+      <label for="newIdInput">생성된 랜덤 보안 코드</label>
+      <div class="code-row">
+        <input id="newIdInput" type="text" readonly />
+        <button type="button" class="theme-btn" style="flex:0 0 92px;" onclick="regenId()">🔄 새로뽑기</button>
+      </div>
+
+      <div class="link-box">
+        <strong>NFC Tools에 넣을 주소:</strong><br/>
+        <span id="previewBaseUrl"></span>
+      </div>
+
+      <button type="button" class="btn-primary" onclick="copyBaseUrl()">주소 복사하기</button>
+      <button type="button" class="theme-btn" style="width:100%; margin-top:8px; padding:11px;" onclick="goKeyring()">이 키링 화면 직접 열어보기</button>
+      <div id="adminMsg" class="msg"></div>
+
+      <div class="foot">
+        <button type="button" class="text-btn" onclick="lockAgain()">잠그기</button>
+      </div>
+    </div>
+
+    <div class="brand">FinePine NFC Letter · Admin</div>
+  </div>
+
+  <script>
+    // 비밀번호는 평문으로 저장하지 않습니다. SHA-256 다이제스트만 비교합니다.
+    const PW_SHA256 = '5a21b786d2e736a53ab84fa616cba9a23797f21c8ba7dce5ed5f94a2f4ccb497';
+    const SESSION_KEY = 'finepine_nfc_admin_unlocked';
+
+    function showOnly(id) {
+      ['lockMode', 'adminMode'].forEach(k => {
+        document.getElementById(k).style.display = k === id ? 'block' : 'none';
+      });
+    }
+
+    async function sha256Hex(text) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+      return Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function tryUnlock() {
+      const input = document.getElementById('pwInput');
+      const btn = document.getElementById('unlockBtn');
+      const msg = document.getElementById('lockMsg');
+      const val = input.value;
+
+      if (!val) {
+        msg.textContent = '비밀번호를 입력해 주세요.';
+        return;
+      }
+
+      btn.disabled = true;
+      msg.textContent = '';
+
+      try {
+        const hex = await sha256Hex(val);
+        if (hex === PW_SHA256) {
+          try { sessionStorage.setItem(SESSION_KEY, '1'); } catch (e) {}
+          input.value = '';
+          openAdmin();
+        } else {
+          msg.textContent = '비밀번호가 달라요!';
+          input.value = '';
+          input.focus();
+        }
+      } catch (e) {
+        msg.textContent = '확인 중 오류: ' + e.message;
+      }
+
+      btn.disabled = false;
+    }
+
+    function openAdmin() {
+      showOnly('adminMode');
+      regenId();
+    }
+
+    function lockAgain() {
+      try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+      document.getElementById('adminMsg').textContent = '';
+      document.getElementById('pwInput').value = '';
+      showOnly('lockMode');
+      document.getElementById('pwInput').focus();
+    }
+
+    function makeRandomId(len = 10) {
+      const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
+      const arr = new Uint8Array(len);
+      crypto.getRandomValues(arr);
+      return Array.from(arr, b => chars[b % chars.length]).join('');
+    }
+
+    function regenId() {
+      document.getElementById('newIdInput').value = makeRandomId(10);
+      updatePreviewUrl();
+      document.getElementById('adminMsg').textContent = '';
+    }
+
+    // 손님용 페이지(index.html)의 주소를 만듭니다.
+    function guestBase() {
+      const path = location.pathname.replace(/admin\.html?$/i, '');
+      return location.origin + (path.endsWith('/') ? path : path + '/');
+    }
+
+    function updatePreviewUrl() {
+      const val = (document.getElementById('newIdInput').value || '').trim();
+      document.getElementById('previewBaseUrl').textContent = guestBase() + '?id=' + encodeURIComponent(val);
+    }
+
+    function copyBaseUrl() {
+      const url = document.getElementById('previewBaseUrl').textContent;
+      const msg = document.getElementById('adminMsg');
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(url).then(() => {
+          msg.textContent = '주소가 복사됐어요! NFC Tools에 붙여넣으세요.';
+        }).catch(() => {
+          msg.textContent = '위 주소 박스를 길게 눌러 복사해 주세요.';
+        });
+      } else {
+        msg.textContent = '위 주소 박스를 길게 눌러 복사해 주세요.';
+      }
+    }
+
+    function goKeyring() {
+      const val = (document.getElementById('newIdInput').value || '').trim();
+      if (!val) return;
+      window.open(guestBase() + '?id=' + encodeURIComponent(val), '_blank');
+    }
+
+    // 이미 이번 세션에서 열었으면 잠금 화면을 건너뜁니다.
+    (function init() {
+      let unlocked = false;
+      try { unlocked = sessionStorage.getItem(SESSION_KEY) === '1'; } catch (e) {}
+      if (unlocked) {
+        openAdmin();
+      } else {
+        showOnly('lockMode');
+        document.getElementById('pwInput').focus();
+      }
+      document.getElementById('pwInput').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') tryUnlock();
+      });
+    })();
+  </script>
+</body>
+</html>
